@@ -12,7 +12,7 @@ export default {async fetch(req,env){
 export class Chat {
  constructor(ctx){this.ctx=ctx;this.users=new Map();this.visits=0;this.reports=[];this.settings={enabled:true,announcement:""};}
  send(ws,data){try{ws.send(JSON.stringify(data));}catch{}}
- disconnect(ws){const a=this.users.get(ws);if(!a)return;const peer=a.peer;a.peer=null;if(peer&&this.users.has(peer)){this.users.get(peer).peer=null;this.send(peer,{type:"typing",active:false});this.send(peer,{type:"status",text:"Partner left. Press Find to reconnect."});}}
+ disconnect(ws){const a=this.users.get(ws);if(!a)return;const peer=a.peer;a.peer=null;if(peer&&this.users.has(peer)){this.users.get(peer).peer=null;this.send(peer,{type:"voice",action:"end"});this.send(peer,{type:"typing",active:false});this.send(peer,{type:"status",text:"Partner left. Press Find to reconnect."});}}
  async fetch(req){
  const path=new URL(req.url).pathname;
  if(path==="/api/visit" && req.method==="POST"){await this.ctx.storage.transaction(async tx=>{await tx.put("visits",(await tx.get("visits")||0)+1)});return json({ok:true});}
@@ -25,9 +25,10 @@ export class Chat {
  const pair=new WebSocketPair(),client=pair[0],ws=pair[1];ws.accept();this.users.set(ws,{peer:null,waiting:false,last:0,typingLast:0,blocked:new Set(),topic:"any",id:crypto.randomUUID()});
  this.send(ws,{type:"status",text:"Connected. Press Find."});
  ws.addEventListener("message",async e=>{
- const a=this.users.get(ws);if(!a||typeof e.data!=="string"||e.data.length>3000)return;
+ const a=this.users.get(ws);if(!a||typeof e.data!=="string"||e.data.length>24000)return;
  
  let d;try{d=JSON.parse(e.data)}catch{return}if(!d||typeof d!=="object")return;
+ if(d.type==="voice"){if(!a.peer||!["offer","answer","ice","end"].includes(d.action))return;const now=Date.now();if(!a.voiceWindow||now-a.voiceWindow>10000){a.voiceWindow=now;a.voiceCount=0;}if(++a.voiceCount>100)return;this.send(a.peer,{type:"voice",action:d.action,data:d.data});return;}
  if(d.type==="typing"){if(Date.now()-a.typingLast<700)return;a.typingLast=Date.now();if(a.peer)this.send(a.peer,{type:"typing",active:!!d.active});return;}
  if(Date.now()-a.last<500)return;a.last=Date.now();
  if(d.type==="find"){if((await this.ctx.storage.get("settings"))?.enabled===false){this.send(ws,{type:"status",text:"Maintenance mode"});return;}this.disconnect(ws);a.topic=["any","study","gaming","technology","music","casual"].includes(d.topic)?d.topic:"any";a.waiting=true;for(const [p,b] of this.users){if(p!==ws&&b.waiting&&!b.peer&&!a.blocked.has(b.id)&&!b.blocked.has(a.id)&&(a.topic==="any"||b.topic==="any"||a.topic===b.topic)){a.peer=p;b.peer=ws;a.waiting=b.waiting=false;this.send(ws,{type:"status",text:"Matched!"});this.send(p,{type:"status",text:"Matched!"});return;}}this.send(ws,{type:"status",text:"Waiting for a partner…"});}
