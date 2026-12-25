@@ -3,11 +3,13 @@ fetch("/api/visit",{method:"POST"}).catch(()=>{});
 async function info(){try{const d=await (await fetch("/api/info")).json();el("online").textContent=d.online+" connected users";el("notice").textContent=d.settings.announcement||(!d.settings.enabled?"Maintenance mode":"");}catch{}}
 info();setInterval(info,30000);
 function send(d){if(ws?.readyState===1){ws.send(JSON.stringify(d));return true;}return false;}
-function status(t){el("status").textContent=t;matched=t==="Matched!";window.dispatchEvent(new CustomEvent("matchstatus",{detail:matched}));el("send").disabled=!matched;el("typing").textContent="";}
+function status(t){document.documentElement.classList.toggle("chat-active",t==="Matched!");el("status").textContent=t;matched=t==="Matched!";window.dispatchEvent(new CustomEvent("matchstatus",{detail:matched}));el("send").disabled=!matched;el("typing").textContent="";}
 status("Not connected");
 function find(){send({type:"find",topic:el("topic").value});}
 window.voiceSend=d=>send({type:"voice",...d});
 el("find").onclick=()=>{if(!el("age").checked)return alert("Adults only. Confirm your age.");el("messages").replaceChildren();if(ws?.readyState===1){status("Finding partner…");return find();}if(ws?.readyState===0)return;status("Connecting…");ws=new WebSocket(location.origin.replace(/^http/,"ws")+"/ws");ws.onopen=find;ws.onclose=()=>status("Disconnected");ws.onerror=()=>status("Connection error");ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.type==="status"){status(d.text);return;}if(d.type==="voice"){window.dispatchEvent(new CustomEvent("voicesignal",{detail:d}));return;}if(d.type==="typing"){el("typing").textContent=d.active?"Stranger is typing…":"";clearTimeout(typingTimer);typingTimer=setTimeout(()=>el("typing").textContent="",2500);return;}if(!["sent","message"].includes(d.type))return;const p=document.createElement("p");p.className=d.type==="sent"?"mine":"theirs";p.textContent=d.text;const time=document.createElement("small");time.textContent=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});p.append(time);el("messages").append(p);el("messages").scrollTop=el("messages").scrollHeight;};};
+el("mobileNext").onclick=()=>el("find").click();
+if(window.visualViewport){const resize=()=>document.documentElement.style.setProperty("--visible-height",window.visualViewport.height+"px");window.visualViewport.addEventListener("resize",resize);resize();}
 el("leave").onclick=()=>{send({type:"leave"});ws?.close();status("Disconnected");};
 el("block").onclick=()=>{if(matched&&confirm("Block this partner for the current connection?"))send({type:"block"});};
 el("report").onclick=()=>{if(!matched)return;const reason=prompt("Reason for reporting (no personal information):","Harassment");if(reason?.trim())send({type:"report",reason:reason.slice(0,200)});};
