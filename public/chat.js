@@ -13,7 +13,8 @@ if(window.visualViewport){const resize=()=>document.documentElement.style.setPro
 el("leave").onclick=()=>{send({type:"leave"});ws?.close();status("Disconnected");};
 el("block").onclick=()=>{if(matched&&confirm("Block this partner for the current connection?"))send({type:"block"});};
 el("report").onclick=()=>{if(!matched)return;const reason=prompt("Reason for reporting (no personal information):","Harassment");if(reason?.trim())send({type:"report",reason:reason.slice(0,200)});};
-el("chat").onsubmit=e=>{e.preventDefault();if(matched&&el("message").value.trim()&&send({type:"message",text:el("message").value})){el("message").value="";el("count").textContent="0 / 1000";}};
+el("send").addEventListener("pointerdown",e=>{if(document.activeElement===el("message"))e.preventDefault();});
+el("chat").onsubmit=e=>{e.preventDefault();if(matched&&el("message").value.trim()&&send({type:"message",text:el("message").value})){el("message").value="";el("count").textContent="0 / 1000";el("message").focus({preventScroll:true});}};
 el("message").oninput=()=>{el("count").textContent=el("message").value.length+" / 1000";if(matched)send({type:"typing",active:!!el("message").value});};
 el("emoji").onclick=()=>{if(el("message").value.length<=998)el("message").value+="🙂";el("message").oninput();el("message").focus();};
 el("clear").onclick=()=>el("messages").replaceChildren();
