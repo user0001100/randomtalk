@@ -1,0 +1,13 @@
+name = "randomtalk"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+[[durable_objects.bindings]]
+name = "CHAT"
+class_name = "Chat"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Chat"]
