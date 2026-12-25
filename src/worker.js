@@ -22,7 +22,7 @@ export class Chat {
  if(path!=="/ws"||req.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({error:"Not found"},404);
  if((await this.ctx.storage.get("settings"))?.enabled===false)return json({error:"Maintenance"},503);
  if(this.users.size>=200)return json({error:"Capacity"},503);
- const pair=new WebSocketPair(),client=pair[0],ws=pair[1];ws.accept();this.users.set(ws,{peer:null,waiting:false,last:0,typingLast:0,blocked:new Set(),topic:"any",id:crypto.randomUUID()});
+ const pair=new WebSocketPair(),client=pair[0],ws=pair[1];ws.accept();this.users.set(ws,{peer:null,waiting:false,last:0,typingLast:0,blocked:new Set(),mode:new URL(req.url).searchParams.get("mode")==="voice"?"voice":"text",topic:"any",id:crypto.randomUUID()});
  this.send(ws,{type:"status",text:"Connected. Press Find."});
  ws.addEventListener("message",async e=>{
  const a=this.users.get(ws);if(!a||typeof e.data!=="string"||e.data.length>24000)return;
@@ -31,10 +31,10 @@ export class Chat {
  if(d.type==="voice"){if(!a.peer||!["offer","answer","ice","end"].includes(d.action))return;const now=Date.now();if(!a.voiceWindow||now-a.voiceWindow>10000){a.voiceWindow=now;a.voiceCount=0;}if(++a.voiceCount>100)return;this.send(a.peer,{type:"voice",action:d.action,data:d.data});return;}
  if(d.type==="typing"){if(Date.now()-a.typingLast<700)return;a.typingLast=Date.now();if(a.peer)this.send(a.peer,{type:"typing",active:!!d.active});return;}
  if(Date.now()-a.last<500)return;a.last=Date.now();
- if(d.type==="find"){if((await this.ctx.storage.get("settings"))?.enabled===false){this.send(ws,{type:"status",text:"Maintenance mode"});return;}this.disconnect(ws);a.topic=["any","study","gaming","technology","music","casual"].includes(d.topic)?d.topic:"any";a.waiting=true;for(const [p,b] of this.users){if(p!==ws&&b.waiting&&!b.peer&&!a.blocked.has(b.id)&&!b.blocked.has(a.id)&&(a.topic==="any"||b.topic==="any"||a.topic===b.topic)){a.peer=p;b.peer=ws;a.waiting=b.waiting=false;this.send(ws,{type:"status",text:"Matched!"});this.send(p,{type:"status",text:"Matched!"});return;}}this.send(ws,{type:"status",text:"Waiting for a partner…"});}
+ if(d.type==="find"){if((await this.ctx.storage.get("settings"))?.enabled===false){this.send(ws,{type:"status",text:"Maintenance mode"});return;}this.disconnect(ws);a.topic=["any","study","gaming","technology","music","casual"].includes(d.topic)?d.topic:"any";a.waiting=true;for(const [p,b] of this.users){if(p!==ws&&a.mode===b.mode&&b.waiting&&!b.peer&&!a.blocked.has(b.id)&&!b.blocked.has(a.id)&&(a.topic==="any"||b.topic==="any"||a.topic===b.topic)){a.peer=p;b.peer=ws;a.waiting=b.waiting=false;this.send(ws,{type:"status",text:"Matched!"});this.send(p,{type:"status",text:"Matched!"});if(a.mode==="voice")this.send(ws,{type:"voice-start"});return;}}this.send(ws,{type:"status",text:"Waiting for a partner…"});}
  if(d.type==="block"&&a.peer){const b=this.users.get(a.peer);if(b)a.blocked.add(b.id);a.waiting=false;this.disconnect(ws);this.send(ws,{type:"status",text:"Partner blocked for this connection."});}
  if(d.type==="leave"){a.waiting=false;this.disconnect(ws);}
- if(d.type==="message"&&a.peer&&typeof d.text==="string"&&d.text.trim()&&d.text.length<=1000){this.send(a.peer,{type:"message",text:d.text});this.send(ws,{type:"sent",text:d.text});}
+ if(d.type==="message"&&a.mode==="text"&&a.peer&&typeof d.text==="string"&&d.text.trim()&&d.text.length<=1000){this.send(a.peer,{type:"message",text:d.text});this.send(ws,{type:"sent",text:d.text});}
  if(d.type==="report"&&a.peer){const peer=this.users.get(a.peer);if(peer)a.blocked.add(peer.id);await this.ctx.storage.transaction(async tx=>{const list=await tx.get("reports")||[];list.unshift({time:new Date().toISOString(),session:peer?.id,reason:String(d.reason||"Abuse").slice(0,200)});await tx.put("reports",list.slice(0,100));});a.waiting=false;this.disconnect(ws);this.send(ws,{type:"status",text:"Reported and disconnected."});}
  });
  const close=()=>{this.disconnect(ws);this.users.delete(ws)};ws.addEventListener("close",close);ws.addEventListener("error",close);
