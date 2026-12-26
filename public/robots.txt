@@ -1,4 +1,0 @@
-User-agent: *
-Disallow: /api/
-Disallow: /ws
-Sitemap: https://randomtalk.bc8522078.workers.dev/sitemap.xml
