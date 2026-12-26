@@ -11,3 +11,8 @@ class_name = "Chat"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Chat"]
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "8765123"
+simple = { limit = 12, period = 60 }

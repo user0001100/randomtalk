@@ -1,0 +1,11 @@
+
+.app{margin:0 auto}.hero{padding:16px 0}.hero a{float:right}.hero h1{font-size:34px}
+#messages p{flex:none}.chat-active .workspace{align-items:stretch}
+@media(max-width:700px){
+.chat-active .chatpanel{grid-template-columns:minmax(0,1fr)}
+.chat-active.keyboard-open .chatpanel{grid-template-rows:auto minmax(0,1fr) 20px auto}
+html:not(.chat-active) .chatpanel:not(:has(#messages p)){display:none}
+html:not(.chat-active) .voicebar,html:not(.chat-active) #chat{display:none}
+}
+
+.brand{text-decoration:none;color:inherit}.hero a{padding:10px;border-radius:12px;text-decoration:none}.setup{min-width:0;grid-template-columns:minmax(0,1fr)}.setup>div{overflow:auto}.chat-active .chatpanel:has(.voicebar[hidden]){grid-template-rows:auto minmax(0,1fr) 20px auto auto}.chat-active.keyboard-open .chatpanel:has(.voicebar[hidden]){grid-template-rows:auto minmax(0,1fr) 20px auto}

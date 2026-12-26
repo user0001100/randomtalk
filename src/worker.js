@@ -1,43 +1,182 @@
-const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
-export default {async fetch(req,env){
- const u=new URL(req.url);
- const admin=u.pathname.startsWith("/api/admin/");
- if(admin && (!env.ADMIN_TOKEN || req.headers.get("Authorization")!=="Bearer "+env.ADMIN_TOKEN)) return json({error:"Unauthorized"},401);
- if(u.pathname==="/ws" && req.headers.get("Origin")!==u.origin) return json({error:"Origin rejected"},403);
- if(admin || u.pathname==="/ws" || u.pathname==="/api/visit" || u.pathname==="/api/info"){
- return env.CHAT.get(env.CHAT.idFromName("lobby")).fetch(req);
- }
- return env.ASSETS.fetch(req);
-}};
+import gate,{json,readBody,voiceAvailable} from "./gate.js"
+export default gate
+async function relay(env){
+  if(!voiceAvailable(env))return []
+  try{
+    const url="https://rtc.live.cloudflare.com/v1/turn/keys/"+encodeURIComponent(env.TURN_KEY_ID)+"/credentials/generate-ice-servers"
+    const res=await fetch(url,{method:"POST",headers:{
+      Authorization:"Bearer "+env.TURN_KEY_API_TOKEN,"Content-Type":"application/json"
+    },body:JSON.stringify({ttl:1800}),signal:AbortSignal.timeout(5000)})
+    if(!res.ok)return []
+    const {iceServers}=await res.json()
+    return [iceServers].flat().flatMap(({urls,username,credential})=>{
+      const safe=[urls].flat().filter(url=>/^turns?:/.test(url)&&!url.includes(":53?"))
+      return safe.length&&username&&credential?[{urls:safe,username,credential}]:[]
+    })
+  }catch{return []}
+}
+const WEEK=7*86400000
+const topics=["any","study","music","gaming","technology","casual"]
 export class Chat {
- constructor(ctx){this.ctx=ctx;this.users=new Map();this.visits=0;this.reports=[];this.settings={enabled:true,announcement:""};}
- send(ws,data){try{ws.send(JSON.stringify(data));}catch{}}
- disconnect(ws){const a=this.users.get(ws);if(!a)return;const peer=a.peer;a.peer=null;if(peer&&this.users.has(peer)){this.users.get(peer).peer=null;this.send(peer,{type:"voice",action:"end"});this.send(peer,{type:"typing",active:false});this.send(peer,{type:"status",text:"Partner left. Press Find to reconnect."});}}
- async fetch(req){
- const path=new URL(req.url).pathname;
- if(path==="/api/visit" && req.method==="POST"){await this.ctx.storage.transaction(async tx=>{await tx.put("visits",(await tx.get("visits")||0)+1)});return json({ok:true});}
- if(path==="/api/info")return json({online:this.users.size,settings:await this.ctx.storage.get("settings")||this.settings});
- if(path==="/api/admin/stats")return json({visits:await this.ctx.storage.get("visits")||0,online:this.users.size,chats:[...this.users.values()].filter(x=>x.peer).length/2,reports:await this.ctx.storage.get("reports")||[],settings:await this.ctx.storage.get("settings")||this.settings});
- if(path==="/api/admin/settings" && req.method==="POST"){const d=await req.json();if(typeof d.enabled!=="boolean"||typeof d.announcement!=="string"||d.announcement.length>300)return json({error:"Invalid settings"},400);await this.ctx.storage.put("settings",d);return json({ok:true});}
- if(path!=="/ws"||req.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({error:"Not found"},404);
- if((await this.ctx.storage.get("settings"))?.enabled===false)return json({error:"Maintenance"},503);
- if(this.users.size>=200)return json({error:"Capacity"},503);
- const pair=new WebSocketPair(),client=pair[0],ws=pair[1];ws.accept();this.users.set(ws,{peer:null,waiting:false,last:0,typingLast:0,blocked:new Set(),mode:new URL(req.url).searchParams.get("mode")==="voice"?"voice":"text",topic:"any",id:crypto.randomUUID()});
- this.send(ws,{type:"status",text:"Connected. Press Find."});
- ws.addEventListener("message",async e=>{
- const a=this.users.get(ws);if(!a||typeof e.data!=="string"||e.data.length>24000)return;
- 
- let d;try{d=JSON.parse(e.data)}catch{return}if(!d||typeof d!=="object")return;
- if(d.type==="voice"){if(!a.peer||!["offer","answer","ice","end"].includes(d.action))return;const now=Date.now();if(!a.voiceWindow||now-a.voiceWindow>10000){a.voiceWindow=now;a.voiceCount=0;}if(++a.voiceCount>100)return;this.send(a.peer,{type:"voice",action:d.action,data:d.data});return;}
- if(d.type==="typing"){if(Date.now()-a.typingLast<700)return;a.typingLast=Date.now();if(a.peer)this.send(a.peer,{type:"typing",active:!!d.active});return;}
- if(Date.now()-a.last<500)return;a.last=Date.now();
- if(d.type==="find"){if((await this.ctx.storage.get("settings"))?.enabled===false){this.send(ws,{type:"status",text:"Maintenance mode"});return;}this.disconnect(ws);a.topic=["any","study","gaming","technology","music","casual"].includes(d.topic)?d.topic:"any";a.waiting=true;for(const [p,b] of this.users){if(p!==ws&&a.mode===b.mode&&b.waiting&&!b.peer&&!a.blocked.has(b.id)&&!b.blocked.has(a.id)&&(a.topic==="any"||b.topic==="any"||a.topic===b.topic)){a.peer=p;b.peer=ws;a.waiting=b.waiting=false;this.send(ws,{type:"status",text:"Matched!"});this.send(p,{type:"status",text:"Matched!"});if(a.mode==="voice")this.send(ws,{type:"voice-start"});return;}}this.send(ws,{type:"status",text:"Waiting for a partner…"});}
- if(d.type==="block"&&a.peer){const b=this.users.get(a.peer);if(b)a.blocked.add(b.id);a.waiting=false;this.disconnect(ws);this.send(ws,{type:"status",text:"Partner blocked for this connection."});}
- if(d.type==="leave"){a.waiting=false;this.disconnect(ws);}
- if(d.type==="message"&&a.mode==="text"&&a.peer&&typeof d.text==="string"&&d.text.trim()&&d.text.length<=1000){this.send(a.peer,{type:"message",text:d.text});this.send(ws,{type:"sent",text:d.text});}
- if(d.type==="report"&&a.peer){const peer=this.users.get(a.peer);if(peer)a.blocked.add(peer.id);await this.ctx.storage.transaction(async tx=>{const list=await tx.get("reports")||[];list.unshift({time:new Date().toISOString(),session:peer?.id,reason:String(d.reason||"Abuse").slice(0,200)});await tx.put("reports",list.slice(0,100));});a.waiting=false;this.disconnect(ws);this.send(ws,{type:"status",text:"Reported and disconnected."});}
- });
- const close=()=>{this.disconnect(ws);this.users.delete(ws)};ws.addEventListener("close",close);ws.addEventListener("error",close);
- return new Response(null,{status:101,webSocket:client});
- }
+  constructor(ctx,env){
+    this.db=ctx.storage
+    this.env=env
+    this.users=new Map()
+    this.tickets=new Map()
+    // Include reports saved before this upgrade in the expiry schedule.
+    if(ctx.blockConcurrencyWhile)ctx.blockConcurrencyWhile(async()=>{
+      if(!await this.db.getAlarm() && (await this.db.get("reports"))?.length)
+        await this.db.setAlarm(Date.now()+1000)
+    })
+  }
+  async reports(){
+    return (await this.db.get("reports")||[]).filter(x=>Date.parse(x.time)>Date.now()-WEEK)
+  }
+  async alarm(){
+    await this.db.transaction(async tx=>{
+      const rows=(await tx.get("reports")||[]).filter(x=>Date.parse(x.time)>Date.now()-WEEK)
+      await tx.put("reports",rows)
+      if(rows.length)await tx.setAlarm(Date.now()+3600000)
+    })
+  }
+  async fetch(req){
+    const url=new URL(req.url),p=url.pathname,ip=req.headers.get("X-Client-IP")
+    if(p.startsWith("/api/admin/")&&this.env.ADMIN_TOTP_SECRET!==undefined){
+      const step=Number(req.headers.get("X-Verified-Step"))
+      const fresh=await this.db.transaction(async tx=>{
+        if(!Number.isSafeInteger(step)||step<=(await tx.get("adminStep")||0))return false
+        await tx.put("adminStep",step)
+        return true
+      })
+      if(!fresh)return json({error:"Use a fresh authenticator code"},401)
+    }
+    const stored=await this.db.get("settings")
+    const settings={enabled:stored?.enabled!==false,announcement:typeof stored?.announcement==="string"?stored.announcement:""}
+    if(p==="/api/visit"){
+      await this.db.transaction(async tx=>tx.put("visits",(await tx.get("visits")||0)+1))
+      return json({ok:true})
+    }
+    if(p==="/api/info")return json({online:this.users.size,settings})
+    if(p==="/api/admin/stats")return json({visits:await this.db.get("visits")||0,online:this.users.size,
+      chats:[...this.users.values()].filter(a=>a.peer).length/2,reports:await this.reports(),settings})
+    if(p==="/api/admin/settings"){
+      const d=await readBody(req)
+      if(typeof d?.enabled!=="boolean"||typeof d.announcement!=="string"||d.announcement.length>300)return json({},400)
+      await this.db.put("settings",{enabled:d.enabled,announcement:d.announcement})
+      if(!d.enabled){
+        this.tickets.clear()
+        for(const ws of this.users.keys())this.close(ws)
+      }
+      return json({ok:true})
+    }
+    if(!settings.enabled||this.users.size>=200)return json({},503)
+    for(const [id,t] of this.tickets)if(t.until<Date.now())this.tickets.delete(id)
+    if(p==="/api/join"){
+      if(this.tickets.size>=400)return json({},503)
+      const iceServers=await relay(this.env)
+      if((await this.db.get("settings"))?.enabled===false)return json({},503)
+      const id=crypto.randomUUID()
+      this.tickets.set(id,{ip,until:Date.now()+30000})
+      setTimeout(()=>this.tickets.delete(id),31000).unref?.()
+      return json({ok:true,iceServers},200,{"Set-Cookie":"__Host-rt="+id+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=30"})
+    }
+    if(p!=="/ws"||req.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({},404)
+    const id=req.headers.get("Cookie")?.match(/(?:^|;\s*)__Host-rt=([\da-f-]+)/)?.[1]
+    if(!id||this.tickets.get(id)?.ip!==ip)return json({},403)
+    this.tickets.delete(id)
+    const voice=url.searchParams.get("mode")==="voice"
+    if(voice&&!voiceAvailable(this.env))return json({},503)
+    if([...this.users.values()].filter(a=>a.ip===ip).length>=4)return json({},429)
+    const [client,ws]=Object.values(new WebSocketPair())
+    ws.accept()
+    this.users.set(ws,{voice,ip,id:crypto.randomUUID(),blocked:new Set(),last:Date.now(),start:0,count:0})
+    const timer=setInterval(()=>{
+      const a=this.users.get(ws)
+      if(!a||Date.now()-a.last>900000){clearInterval(timer);this.close(ws)}
+    },60000)
+    const leave=()=>{clearInterval(timer);this.close(ws)}
+    ws.addEventListener("close",leave)
+    ws.addEventListener("error",leave)
+    ws.addEventListener("message",e=>this.handle(ws,e.data).catch(leave))
+    return new Response(null,{status:101,webSocket:client})
+  }
+  send(ws,data){try{ws.send(JSON.stringify(data))}catch{this.close(ws)}}
+  status(ws,text){this.send(ws,{type:"status",text})}
+  close(ws){
+    if(!this.users.has(ws))return
+    this.disconnect(ws)
+    this.users.delete(ws)
+    try{ws.close(1000,"Session ended")}catch{}
+  }
+  disconnect(ws){
+    const a=this.users.get(ws),peer=a.peer
+    a.waiting=false
+    a.peer=null
+    if(peer&&this.users.get(peer)?.peer===ws){
+      this.users.get(peer).peer=null
+      this.status(peer,"Partner left. Press Find to reconnect.")
+    }
+  }
+  async handle(ws,raw){
+    const a=this.users.get(ws),now=Date.now()
+    if(!a)return
+    if(typeof raw!=="string"||raw.length>24000)return this.close(ws)
+    if(now-a.start>=10000){a.count=0;a.start=now}
+    if(++a.count>120)return this.close(ws)
+    let d
+    try{d=JSON.parse(raw)}catch{return}
+    if(!d||typeof d!=="object")return
+    a.last=now
+    const peer=a.peer,b=this.users.get(peer)
+    if(d.type==="leave")return this.disconnect(ws)
+    if(d.type==="find"){
+      if(now-a.found<800){this.disconnect(ws);return this.status(ws,"Please wait a second before matching again.")}
+      a.found=now
+      this.disconnect(ws)
+      a.topic=topics.includes(d.topic)?d.topic:"any"
+      a.waiting=true
+      for(const [other,c] of this.users){
+        if(other===ws||!c.waiting||a.voice!==c.voice||a.blocked.has(c.id)||c.blocked.has(a.id))continue
+        if(a.topic!=="any"&&c.topic!=="any"&&a.topic!==c.topic)continue
+        a.peer=other;c.peer=ws
+        a.waiting=c.waiting=false
+        a.room=c.room=crypto.randomUUID()
+        for(const target of [ws,other])this.send(target,{type:"status",text:"Matched!",room:a.room})
+        if(a.voice)this.send(ws,{type:"voice-start"})
+        return
+      }
+      return this.status(ws,"Waiting for a partner…")
+    }
+    if(!b||d.room!==a.room)return
+    if(d.type==="block"||d.type==="report"){
+      a.blocked.add(b.id)
+      this.status(ws,d.type==="report"?"Sending report…":"Blocked for this connection.")
+      this.disconnect(ws)
+      if(d.type==="block")return
+      const reason=typeof d.reason==="string"?d.reason.slice(0,200):"Abuse"
+      await this.db.transaction(async tx=>{
+        const list=await tx.get("reports")||[]
+        list.unshift({time:new Date(now).toISOString(),session:b.id,reason})
+        await tx.put("reports",list.slice(0,100))
+      })
+      if(!await this.db.getAlarm())await this.db.setAlarm(now+3600000)
+      if(this.users.has(ws)&&!a.peer&&!a.waiting)this.status(ws,"Reported and disconnected.")
+      return
+    }
+    if(d.type==="voice"&&voiceAvailable(this.env)){
+      if(!["offer","answer","ice","end"].includes(d.action))return
+      if(d.action==="offer"){if(now-a.offer<10000)return;a.offer=now}
+      return this.send(peer,{type:"voice",action:d.action,data:d.data})
+    }
+    if(a.voice)return
+    if(d.type==="typing"&&!(now-a.typed<750)){
+      a.typed=now;this.send(peer,{type:"typing",active:d.active===true})
+    }
+    if(d.type==="message"&&typeof d.text==="string"&&d.text.trim()&&d.text.length<=1000){
+      if(now-a.sent<350)return this.send(ws,{type:"slow"})
+      a.sent=now
+      this.send(peer,{type:"message",text:d.text})
+      this.send(ws,{type:"sent",text:d.text})
+    }
+  }
 }

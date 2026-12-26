@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RandomTalk – Anonymous chat for adults</title>
+<link rel="canonical" href="https://randomtalk.bc8522078.workers.dev/"><title>RandomTalk – Anonymous chat for adults</title>
 <meta name="description" content="Meet a stranger one-on-one. Pick an interest or match with anyone for a text conversation. For adults 18 and over.">
-<link rel="canonical" href="https://randomtalk.bc8522078.workers.dev/"><link rel="stylesheet" href="/sky.css"></head>
+<link rel="stylesheet" href="/sky.css"></head>
 <body><main>
 <header><a class="word" href="/" aria-label="RandomTalk home"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><path fill="#17332d" d="M3 19a17 16 0 1 1 11 15L4 37l2-9Z"/><path stroke="#aaffae" stroke-width="3" stroke-linecap="round" d="M12 18v4m5-10v15m6-13v11m5-8v4"/></svg>RandomTalk</a><a href="#how">How it works</a><a href="/guidelines.html">Safety</a><button aria-label="Pause motion" title="Pause motion"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg></button></header>
 <div class="sky" aria-hidden="true"><i></i><i></i><div class="face f0"><b>Namaste!</b><svg viewBox="0 0 120 120">
@@ -49,14 +49,4 @@
 </section></main>
 <section id="how"><h2>How it works</h2><div><article><strong>01</strong><h3>Choose a topic</h3>Try music, study or gaming. Pick Anyone for a surprise.</article><article><strong>02</strong><h3>Say hello</h3>Confirm you’re 18+ and tap Find. Once you match, try asking about their day.</article><article><strong>03</strong><h3>Stay in control</h3>Keep personal details private. Tap Next to switch or Report to leave an unsafe chat.</article></div></section>
 <footer><a class="word" href="/" aria-label="RandomTalk home"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><path fill="#17332d" d="M3 19a17 16 0 1 1 11 15L4 37l2-9Z"/><path stroke="#aaffae" stroke-width="3" stroke-linecap="round" d="M12 18v4m5-10v15m6-13v11m5-8v4"/></svg>RandomTalk</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/guidelines.html">Guidelines</a></footer>
-<script>
-const button=document.querySelector('button')
-function motion(paused){
- document.body.classList.toggle('paused',paused)
- button.title=paused?'Play motion':'Pause motion'
- button.setAttribute('aria-label',button.title)
- button.querySelector('path').setAttribute('d',paused?'M8 5v14l11-7Z':'M9 6v12m6-12v12')
-}
-motion(matchMedia('(prefers-reduced-motion: reduce)').matches)
-button.onclick=()=>motion(!document.body.classList.contains('paused'))
-</script></body></html>
+<script src="/index-page.js" defer></script></body></html>
