@@ -1,13 +1,17 @@
-
-const findButton=document.querySelector('#find'),label=document.querySelector('#status')
-const hint=document.createElement('div')
-hint.setAttribute('role','status')
-findButton.after(hint)
-new MutationObserver(()=>{
- const waiting=/Waiting|Finding|Connecting/.test(label.textContent)
- hint.textContent=label.textContent==="Not connected"?"":label.textContent
- findButton.textContent=waiting?'Cancel search':label.textContent==='Matched!'?'Next stranger':'Find a stranger'
-}).observe(label,{childList:true})
+const findButton=document.querySelector('#find'),findLabel=document.querySelector('#findLabel')
+const label=document.querySelector('#status'),hint=document.querySelector('#lobbyStatus')
+const isSearching=()=>/Waiting|Finding|Connecting/.test(label.textContent)
+function syncLobby(){
+  const status=label.textContent
+  const waiting=isSearching()
+  hint.textContent=status==="Not connected"||status==="Matched!"||status==="Disconnected"?"":status
+  findLabel.textContent=waiting?'Cancel search':status==='Matched!'?'Next stranger':'Start chat'
+}
+new MutationObserver(syncLobby).observe(label,{childList:true,characterData:true,subtree:true})
+syncLobby()
 findButton.addEventListener('click',event=>{
- if(findButton.textContent==='Cancel search'){event.stopImmediatePropagation();document.querySelector('#leave').click()}
+  if(isSearching()){
+    event.stopImmediatePropagation()
+    document.querySelector('#leave').click()
+  }
 },true)

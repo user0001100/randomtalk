@@ -8,9 +8,10 @@
   <meta name="description" content="Meet new people through random anonymous text chat for adults. Choose a guest nickname, read our community guidelines and stay safe online.">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/text-page.css">
+  <link rel="stylesheet" href="/lobby.css">
 </head>
 <body>
-<main class="app">
+<main class="app text-lobby-app">
   <header class="brandbar">
     <a href="/" class="brand" aria-label="RandomTalk home"><img class="brand-mark" src="/randomtalk-icon.webp" width="38" height="38" alt=""><strong>Random<span>Talk</span></strong></a>
     <div class="headeractions">
@@ -19,35 +20,41 @@
       <button id="theme" class="secondary" type="button">Dark mode</button>
     </div>
   </header>
-  <div class="hero">
-    <h1>Text chat</h1>
-    <p id="notice" role="status"></p>
-  </div>
+  <div class="noticebar"><p id="notice" role="status"></p></div>
   <div class="workspace">
-    <aside class="setup" aria-label="Guest setup">
-      <h2>Join as a guest</h2>
-      <div class="guest-entry">
+    <section class="setup welcome-card" aria-label="Start a random chat">
+      <div class="launch-avatar-frame">
         <span id="guestAvatar" class="guest-avatar avatar hue-0" aria-hidden="true"></span>
+      </div>
+      <div class="launch-heading">
+        <h1 id="guestGreeting">Hey, stranger!</h1>
+        <p>Meet someone new in one tap.</p>
+      </div>
+      <div class="guest-entry">
         <div class="nickname-field">
-          <label for="nickname">Nickname</label>
+          <label for="nickname">Your nickname</label>
           <input id="nickname" maxlength="24" spellcheck="false" autocomplete="off" placeholder="Choose a nickname" aria-describedby="guestTag">
         </div>
         <button id="shuffleName" type="button" class="secondary shuffle" aria-label="Generate a new random nickname" title="Generate a new nickname">↻</button>
       </div>
       <p id="guestTag" class="guest-tag">A fresh name and tag each time you connect.</p>
-      <label for="topic">Choose an interest</label>
-      <select id="topic">
-        <option value="any">Anyone</option>
-        <option value="study">Study</option>
-        <option value="gaming">Gaming</option>
-        <option value="technology">Technology</option>
-        <option value="music">Music</option>
-        <option value="casual">Casual</option>
-      </select>
+      <div class="launch-interest">
+        <label for="topic">Find people interested in</label>
+        <select id="topic">
+          <option value="any">Anything</option>
+          <option value="study">Study</option>
+          <option value="gaming">Gaming</option>
+          <option value="technology">Technology</option>
+          <option value="music">Music</option>
+          <option value="casual">Casual</option>
+        </select>
+      </div>
       <label class="age"><input type="checkbox" id="age"> I am 18 or older and agree to respectful chat.</label>
-      <button id="find" disabled class="primary">Find a stranger</button>
-      <p class="hint">When a partner leaves, we automatically find someone new. Leave stops searching. Keep personal details private; messages are not archived.</p>
-    </aside>
+      <div class="launch-actions">
+        <button id="find" disabled class="primary"><span class="launch-symbol" aria-hidden="true"></span><span id="findLabel">Start chat</span></button>
+        <p id="lobbyStatus" role="status"></p>
+      </div>
+    </section>
     <section class="chatpanel" aria-label="Chat">
       <div class="chathead">
         <div id="partnerAvatar" class="avatar guest-avatar">?</div>
@@ -76,10 +83,23 @@
       <div class="chatfoot"><span id="count">0 / 1000</span><button id="clear" class="quiet" type="button">Clear</button><button id="block" class="quiet">Block</button><button id="report" class="danger quiet">Report &amp; leave</button></div>
     </section>
     <aside class="recent" aria-label="Recent matches">
-      <div class="recent-head"><h2>Recent matches</h2><button id="clearRecent" class="quiet" type="button" disabled>Clear</button></div>
-      <p id="recentEmpty" class="recent-empty">People you meet will appear here during this visit.</p>
+      <div class="recent-head"><h2>Recent chats</h2><button id="clearRecent" class="quiet" type="button" disabled>Clear</button></div>
+      <p id="recentEmpty" class="recent-empty">People you meet will appear here.</p>
       <ol id="recentList" class="recent-list"></ol>
-      <p class="recent-note">Nicknames only. No messages saved.</p>
+      <p class="recent-note">This visit only · No messages saved.</p>
+    </aside>
+    <aside class="session-side" aria-label="Session and privacy">
+      <h2>Session</h2>
+      <div class="session-match">
+        <span class="session-match-icon" aria-hidden="true">↻</span>
+        <div><strong>Auto-connect on</strong><p>When a partner leaves, we look for someone new. Leave stops searching.</p></div>
+      </div>
+      <div class="session-safety">
+        <h3>Keep it anonymous</h3>
+        <p>Use a nickname, not personal details. Your chat messages aren't archived.</p>
+        <a href="/guidelines.html">Community guidelines <span aria-hidden="true">→</span></a>
+        <a href="/privacy.html">Privacy policy <span aria-hidden="true">→</span></a>
+      </div>
     </aside>
   </div>
   <footer><span>RandomTalk · Stay curious, stay safe.</span><nav><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/guidelines.html">Guidelines</a></nav></footer>
