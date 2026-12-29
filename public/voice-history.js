@@ -6,6 +6,7 @@
   const clear = el("clearVoiceRecent")
   const avatar = el("voicePartnerAvatar")
   const partner = el("voicePartner")
+  const empty = el("voiceConnectionEmpty")
   const list = el("voiceRecentList")
   const validGuest = value => value && typeof value.name === "string" &&
     Array.from(value.name).length <= 24 &&
@@ -19,6 +20,7 @@
   }
   function resetPartner() {
     partner.hidden = true
+    empty.hidden = false
     el("voicePartnerName").textContent = ""
     el("voicePartnerTag").textContent = ""
     avatar.textContent = "🎙"
@@ -52,6 +54,7 @@
     if (text === "Matched!" && validGuest(detail.partner) && typeof detail.room === "string" && detail.room) {
       const guest = detail.partner
       partner.hidden = false
+      empty.hidden = true
       el("voicePartnerName").textContent = guest.name
       el("voicePartnerTag").textContent = "#" + guest.tag
       paint(avatar, guest.name, guest.tag)

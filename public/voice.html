@@ -7,48 +7,61 @@
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
   <meta name="description" content="Meet a random stranger through voice-only chat for adults.">
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/voice-room.css">
   <link rel="stylesheet" href="/voice-page.css">
 </head>
 <body>
 <main class="voice-room">
   <header class="brandbar">
     <a href="/" class="brand" aria-label="RandomTalk home"><img class="brand-mark" src="/randomtalk-icon.webp" width="38" height="38" alt=""><strong>Random<span>Talk</span></strong></a>
-    <a class="mode-link secondary" href="/text.html">Text chat</a>
+    <div class="voice-header-actions"><span class="voice-mode">Voice mode</span><a class="mode-link secondary" href="/text.html">Switch to text</a></div>
   </header>
   <div class="voice-workspace">
     <section class="voice-card" aria-label="Random voice chat">
-      <span class="eyebrow">VOICE ONLY · 18+</span>
-      <h1>Talk to someone new.</h1>
-      <p>Preview · Audio is currently unavailable.</p>
-      <div id="voicePartnerAvatar" class="voice-avatar" aria-hidden="true">🎙</div>
-      <div id="voicePartner" class="voice-partner" hidden>
-        <strong id="voicePartnerName"></strong><span id="voicePartnerTag" class="recent-tag"></span>
+      <div class="voice-identity">
+        <div class="avatar-orbit"><span id="voiceSelfAvatar" class="self-avatar" aria-hidden="true">?</span><span class="avatar-orbit-dot" aria-hidden="true"></span></div>
+        <h1 id="voiceGreeting">Hey, stranger!</h1>
+        <p id="voiceIntro">Voice chat is currently unavailable.</p>
+        <div class="voice-nickname">
+          <div class="nickname-field"><label for="voiceNickname">Your nickname</label><input id="voiceNickname" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Choose a nickname" aria-describedby="voiceSelfTag"></div>
+          <button id="voiceShuffle" class="secondary shuffle" type="button" aria-label="Generate a different nickname" title="New nickname">↻</button>
+        </div>
+        <p id="voiceSelfTag" class="guest-tag">A random guest identity · No account needed</p>
       </div>
-      <p id="status" role="status">Ready to find a stranger</p>
-      <p id="callStatus" role="status"></p>
-      <label class="age"><input type="checkbox" id="age"> I am 18+ and consent to a random voice call and microphone access.</label>
-      <button id="find" disabled>Find / Next voice partner</button>
-      <button id="call" hidden disabled>Start call</button>
-      <button id="acceptCall" hidden>Accept call</button>
-      <div class="voice-controls">
-        <button id="mute" class="secondary" disabled>Mute</button>
-        <button id="endCall" class="secondary" disabled>End call</button>
-        <button id="leave" class="secondary">Leave</button>
+      <div class="voice-launch">
+        <p id="status" class="connection-status" role="status">Ready to find a stranger</p>
+        <p id="callStatus" class="call-status" role="status"></p>
+        <label class="age"><input type="checkbox" id="age"> I am 18+ and consent to random voice calls and microphone access.</label>
+        <button id="find" disabled class="call-launch" aria-label="Find voice partner"><span class="call-symbol" aria-hidden="true">☎</span><span id="voiceFindLabel">Find partner</span></button>
+        <button id="call" hidden disabled>Start call</button>
+        <button id="acceptCall" class="accept-call" hidden>Accept incoming call</button>
+        <div class="voice-controls" aria-label="Call controls">
+          <button id="mute" class="secondary" disabled>Mute</button>
+          <button id="endCall" class="secondary" disabled>End call</button>
+          <button id="leave" class="secondary">Leave</button>
+        </div>
+        <label class="auto-find"><input type="checkbox" id="voiceAutoFind"> Auto-find a new partner after disconnect</label>
+        <audio id="remoteAudio" autoplay playsinline></audio>
       </div>
-      <div class="voice-controls"><button id="block" class="quiet">Block</button><button id="report" class="quiet danger">Report &amp; leave</button></div>
-      <audio id="remoteAudio" autoplay playsinline></audio>
-      <p class="hint">Keep personal details private. Calls are not recorded by RandomTalk.</p>
     </section>
     <aside class="recent" aria-label="Recent voice matches">
-      <div class="recent-head"><h2>Recent voice chats</h2><button id="clearVoiceRecent" class="quiet" type="button" disabled>Clear</button></div>
+      <div class="recent-head"><h2>Recent calls</h2><button id="clearVoiceRecent" class="quiet" type="button" disabled>Clear</button></div>
       <p id="voiceRecentEmpty" class="recent-empty">People you meet in voice chat will appear here.</p>
       <ol id="voiceRecentList" class="recent-list" aria-label="Voice match history"></ol>
       <p class="recent-note">This visit only · No audio saved.</p>
     </aside>
+    <aside class="voice-session" aria-label="Current voice partner">
+      <header class="session-head"><h2>Current partner</h2><span class="session-label">Voice only</span></header>
+      <div class="partner-stage">
+        <div id="voicePartnerAvatar" class="partner-avatar" aria-hidden="true">🎙</div>
+        <div id="voiceConnectionEmpty" class="voice-partner"><strong>No partner yet</strong><p>Start a voice search to meet someone new.</p></div>
+        <div id="voicePartner" class="voice-partner" hidden><strong id="voicePartnerName"></strong><span id="voicePartnerTag" class="recent-tag"></span><p>Matched · Audio requires mutual consent</p></div>
+      </div>
+      <div class="session-safety"><h3>Stay in control</h3><p>Keep personal details private. Leave at any time. RandomTalk does not record calls.</p><div class="voice-controls safety-controls"><button id="block" class="quiet" disabled>Block</button><button id="report" class="quiet danger" disabled>Report &amp; leave</button></div><a href="/guidelines.html">Community guidelines →</a></div>
+    </aside>
   </div>
-  <footer><a href="/privacy.html">Privacy</a><a href="/guidelines.html">Guidelines</a></footer>
+  <footer><span>RandomTalk · Voice conversations</span><nav><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/guidelines.html">Guidelines</a></nav></footer>
 </main>
+<script src="/voice-lobby.js" defer></script>
 <script src="/voice-history.js" defer></script>
 <script src="/check.js" defer></script>
 <script src="/voice-room.js" defer></script>

@@ -4,7 +4,7 @@ import test from 'node:test'
 import vm from 'node:vm'
 
 const script = readFileSync(new URL('../public/voice-history.js', import.meta.url), 'utf8')
-const ids = ['clearVoiceRecent','voicePartnerAvatar','voicePartner','voicePartnerName','voicePartnerTag','voiceRecentList','voiceRecentEmpty']
+const ids = ['clearVoiceRecent','voicePartnerAvatar','voicePartner','voiceConnectionEmpty','voicePartnerName','voicePartnerTag','voiceRecentList','voiceRecentEmpty']
 class Element {
   constructor() {
     this.children = []
@@ -42,8 +42,10 @@ test('voice history records each room once, displays partner, and marks disconne
   assert.deepEqual(rows(),[['Sunny Fern','#A1B2C3','Matched now']])
   assert.equal(nodes.voicePartnerName.textContent,'Sunny Fern')
   assert.equal(nodes.voicePartner.hidden,false)
+  assert.equal(nodes.voiceConnectionEmpty.hidden,true)
   status('Disconnected')
   assert.equal(nodes.voicePartner.hidden,true)
+  assert.equal(nodes.voiceConnectionEmpty.hidden,false)
   assert.deepEqual(rows(),[['Sunny Fern','#A1B2C3','Match ended']])
   match('b','Cozy Panda','D4E5F6')
   assert.deepEqual(rows(),[['Cozy Panda','#D4E5F6','Matched now'],['Sunny Fern','#A1B2C3','Match ended']])
