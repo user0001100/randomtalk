@@ -24,6 +24,7 @@
   window.resetCheck=()=>{
     area.hidden=false
     token=""
+    find.disabled=true
     if(widget!==undefined)window.turnstile.reset(widget)
   }
   fetch("/api/config").then(r=>r.json()).then(({key,voice})=>{
@@ -41,8 +42,8 @@
       area.replaceChildren()
       widget=window.turnstile.render(area,{sitekey:key,action:"join",size:"compact",
         callback:value=>{token=value;find.disabled=false},
-        "expired-callback":()=>{token=""},
-        "error-callback":()=>{token="";return true}})
+        "expired-callback":()=>{token="";if(!area.hidden)find.disabled=true},
+        "error-callback":()=>{token="";if(!area.hidden)find.disabled=true;return true}})
     }
     document.head.append(script)
   }).catch(()=>area.textContent="Chat unavailable. Please reload.")

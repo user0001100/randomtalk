@@ -1,4 +1,5 @@
 import gate,{json,readBody,voiceAvailable} from "./gate.js"
+import {createGuest} from "./identity.js"
 export default gate
 async function relay(env){
   if(!voiceAvailable(env))return []
@@ -101,7 +102,10 @@ export class Chat {
     return new Response(null,{status:101,webSocket:client})
   }
   send(ws,data){try{ws.send(JSON.stringify(data))}catch{this.close(ws)}}
-  status(ws,text){this.send(ws,{type:"status",text})}
+  status(ws,text){
+    const identity=this.users.get(ws)?.guest
+    this.send(ws,{type:"status",text,...(identity?{identity}:{})})
+  }
   close(ws){
     if(!this.users.has(ws))return
     this.disconnect(ws)
@@ -132,6 +136,11 @@ export class Chat {
     if(d.type==="find"){
       if(now-a.found<800){this.disconnect(ws);return this.status(ws,"Please wait a second before matching again.")}
       a.found=now
+      // A guest can choose a nickname when joining, but it stays fixed for the socket.
+      if(!a.guest){
+        const usedTags=new Set([...this.users.values()].map(user=>user.guest?.tag).filter(Boolean))
+        a.guest=createGuest(d.nickname,usedTags)
+      }
       this.disconnect(ws)
       a.topic=topics.includes(d.topic)?d.topic:"any"
       a.waiting=true
@@ -141,7 +150,8 @@ export class Chat {
         a.peer=other;c.peer=ws
         a.waiting=c.waiting=false
         a.room=c.room=crypto.randomUUID()
-        for(const target of [ws,other])this.send(target,{type:"status",text:"Matched!",room:a.room})
+        this.send(ws,{type:"status",text:"Matched!",room:a.room,identity:a.guest,partner:c.guest})
+        this.send(other,{type:"status",text:"Matched!",room:a.room,identity:c.guest,partner:a.guest})
         if(a.voice)this.send(ws,{type:"voice-start"})
         return
       }
