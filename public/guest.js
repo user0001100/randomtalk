@@ -27,6 +27,7 @@
   function renderSelf() {
     const name = sanitize(input.value)
     paintAvatar(el("guestAvatar"), name, self?.tag || name)
+    el("guestGreeting").textContent = name ? "Hey, " + name + "!" : "Hey, stranger!"
     el("guestTag").textContent = self ? "#" + self.tag + " · Your guest identity" : (customName ? "A fresh unique tag is assigned each chat." : "A fresh name and tag each time you connect.")
   }
   function assignName() {

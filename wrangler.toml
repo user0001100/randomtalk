@@ -16,3 +16,13 @@ new_sqlite_classes = ["Chat"]
 name = "LIMIT"
 namespace_id = "8765123"
 simple = { limit = 12, period = 60 }
+
+# Isolated branch previews. Production assets and migrations remain above.
+[[previews.durable_objects.bindings]]
+name = "CHAT"
+class_name = "Chat"
+
+[[previews.ratelimits]]
+name = "LIMIT"
+namespace_id = "794263518"
+simple = { limit = 12, period = 60 }
