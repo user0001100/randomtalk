@@ -54,3 +54,20 @@ nav{flex-direction:column;gap:14px}nav a{width:min(100%,300px);height:52px}
 @media(prefers-reduced-motion:reduce){nav a{transition:none}}
 @media(max-width:740px){.f0,.f1{top:calc(50% - 235px)}.intro{padding-top:218px}.f2,.f3{bottom:14px}main{min-height:max(760px,100svh)}}
 @media(min-width:741px) and (max-width:1000px){.f2,.f3{bottom:11%}}
+
+/* Discoverable editorial guides, below the existing hero and how-it-works section. */
+#guides-preview{max-width:1020px;margin:0 auto;padding:0 5% 58px}
+.preview-heading{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:20px}
+.preview-heading h2{font-size:clamp(28px,3.5vw,37px);text-align:left;line-height:1.1;letter-spacing:-1.4px;margin:0}
+.all-guides,.hindi-guide{color:#0d6d48;font-size:14px;white-space:nowrap}
+.all-guides:hover,.hindi-guide:hover{text-decoration:underline}
+.preview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.preview-card{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:10px;padding:20px;background:#fff;border:1px solid #dce7e1;border-radius:18px;box-shadow:0 5px 18px #193c3310;min-width:0}
+.preview-card:hover{border-color:#8cc5a7}
+.preview-category{color:#116d4c;font-size:12px;font-weight:700}
+.preview-card h3{font-size:20px;line-height:1.3;margin:0}
+.preview-card p{font-size:14px;line-height:1.55;color:#536c64;margin:0 0 8px}
+.preview-read{font-size:13px;color:#0d6d48;margin-top:auto}
+.hindi-guide{justify-content:flex-start;margin:18px 0 0}
+@media(max-width:740px){.preview-heading{flex-direction:column;align-items:flex-start}.preview-grid{grid-template-columns:1fr}.preview-card p{max-width:none}#guides-preview{padding-bottom:42px}}
+@media(max-width:420px){header{gap:8px}header .word{font-size:16px}header .brand-mark{width:30px;height:30px}header button{width:38px;height:38px;flex:0 0 38px}header a[href="/guides/"]{font-size:12px}}

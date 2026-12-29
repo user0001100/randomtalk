@@ -1,2 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://randomtalk.bc8522078.workers.dev/</loc></url><url><loc>https://randomtalk.bc8522078.workers.dev/privacy.html</loc></url><url><loc>https://randomtalk.bc8522078.workers.dev/terms.html</loc></url><url><loc>https://randomtalk.bc8522078.workers.dev/guidelines.html</loc></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://randomtalk.bharat-y.workers.dev/</loc></url>
+  <url><loc>https://randomtalk.bharat-y.workers.dev/text</loc></url>
+  <url><loc>https://randomtalk.bharat-y.workers.dev/privacy</loc></url>
+  <url><loc>https://randomtalk.bharat-y.workers.dev/terms</loc></url>
+  <url><loc>https://randomtalk.bharat-y.workers.dev/guidelines</loc></url>
+  <url><loc>https://randomtalk.bharat-y.workers.dev/guides/</loc></url>
+  <url><loc>https://randomtalk.bharat-y.workers.dev/guides/anonymous-chat-without-registration</loc></url>
+  <url><loc>https://randomtalk.bharat-y.workers.dev/guides/conversation-starters</loc></url>
+  <url><loc>https://randomtalk.bharat-y.workers.dev/guides/anonymous-chat-safety</loc></url>
+  <url><loc>https://randomtalk.bharat-y.workers.dev/guides/text-vs-voice-chat</loc></url>
+  <url><loc>https://randomtalk.bharat-y.workers.dev/guides/hindi-chat-tips</loc></url>
+</urlset>

@@ -39,7 +39,7 @@ export default {async fetch(req,env){
   if(p==="/sitemap.xml"||p==="/robots.txt"){
     const sitemap=p.endsWith("xml")
     const value=sitemap?'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
-      ["/","/text","/privacy","/terms","/guidelines"].map(x=>"<url><loc>"+origin+x+"</loc></url>").join("")+"</urlset>":
+      ["/","/text","/privacy","/terms","/guidelines","/guides/","/guides/anonymous-chat-without-registration","/guides/conversation-starters","/guides/anonymous-chat-safety","/guides/text-vs-voice-chat","/guides/hindi-chat-tips"].map(x=>"<url><loc>"+origin+x+"</loc></url>").join("")+"</urlset>":
       "User-agent: *\nDisallow: /api/\nDisallow: /ws\nSitemap: "+origin+"/sitemap.xml\n"
     return new Response(value,{headers:{"Content-Type":sitemap?"application/xml":"text/plain"}})
   }
