@@ -1,7 +1,8 @@
 import {verifyStep} from "./otp.js"
+import {voiceAvailable} from "./relay.js"
 export const json=(data,status=200,extra={})=>Response.json(data,{status,headers:{"Cache-Control":"no-store",...extra}})
 const deny=(status=403)=>json({error:"Access denied"},status)
-export const voiceAvailable=env=>Boolean(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN)
+export {voiceAvailable}
 const ready=env=>Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET)
 export async function readBody(req){
   if(req.headers.get("content-type")?.split(";")[0]!=="application/json")return null

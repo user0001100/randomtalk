@@ -1,21 +1,7 @@
 import gate,{json,readBody,voiceAvailable} from "./gate.js"
 import {createGuest,normalizeNickname} from "./identity.js"
+import {relay} from "./relay.js"
 export default gate
-async function relay(env){
-  if(!voiceAvailable(env))return []
-  try{
-    const url="https://rtc.live.cloudflare.com/v1/turn/keys/"+encodeURIComponent(env.TURN_KEY_ID)+"/credentials/generate-ice-servers"
-    const res=await fetch(url,{method:"POST",headers:{
-      Authorization:"Bearer "+env.TURN_KEY_API_TOKEN,"Content-Type":"application/json"
-    },body:JSON.stringify({ttl:1800}),signal:AbortSignal.timeout(5000)})
-    if(!res.ok)return []
-    const {iceServers}=await res.json()
-    return [iceServers].flat().flatMap(({urls,username,credential})=>{
-      const safe=[urls].flat().filter(url=>/^turns?:/.test(url)&&!url.includes(":53?"))
-      return safe.length&&username&&credential?[{urls:safe,username,credential}]:[]
-    })
-  }catch{return []}
-}
 const WEEK=7*86400000
 const topics=["any","study","music","gaming","technology","casual"]
 export class Chat {
