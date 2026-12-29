@@ -4,7 +4,7 @@
   const nouns = ["Lotus","Otter","Mochi","Cedar","Maple","Panda","Pebble","Comet","Sparrow","Fern","Mango","Willow","Fox","Meadow","Acorn","Robin","Moon","Jasmine"]
   const input = el("nickname"), shuffle = el("shuffleName")
   const recents = []
-  let self = null, locked = false, activeRoom = null
+  let self = null, locked = false, activeRoom = null, customName = false
   const choose = values => values[Math.floor(Math.random() * values.length)]
   const randomName = () => choose(adjectives) + " " + choose(nouns)
   const sanitize = value => {
@@ -27,36 +27,37 @@
   function renderSelf() {
     const name = sanitize(input.value)
     paintAvatar(el("guestAvatar"), name, self?.tag || name)
-    el("guestTag").textContent = self ? "#" + self.tag + " · Your guest identity" : "A unique tag is assigned when you join."
-  }
-  function rememberName() {
-    // Only the nickname is kept for this tab; no connection tags or chat content are saved.
-    try { sessionStorage.setItem("rt.guestNickname", input.value) } catch {}
+    el("guestTag").textContent = self ? "#" + self.tag + " · Your guest identity" : (customName ? "A fresh unique tag is assigned each chat." : "A fresh name and tag each time you connect.")
   }
   function assignName() {
     self = null
+    customName = false
     const previous = input.value
     for (let i = 0; i < 5 && input.value === previous; i++) input.value = randomName()
     input.setCustomValidity("")
-    rememberName()
     renderSelf()
   }
-  try { input.value = sanitize(sessionStorage.getItem("rt.guestNickname") || "") } catch {}
-  if (!input.value) input.value = randomName()
+  // Every page entry starts with a fresh random nickname, not a stored profile.
+  try { sessionStorage.removeItem("rt.guestNickname") } catch {}
+  input.value = randomName()
   renderSelf()
-  rememberName()
   input.addEventListener("input", () => {
     self = null
+    customName = true
     input.setCustomValidity("")
     renderSelf()
   })
-  input.addEventListener("change", () => { if (sanitize(input.value)) rememberName() })
   shuffle.addEventListener("click", assignName)
   function lock(value) {
+    const wasLocked = locked
     locked = value
     input.disabled = value
     shuffle.disabled = value
-    if (!value) { self = null; renderSelf() }
+    if (!value) {
+      self = null
+      if (wasLocked && !customName) assignName()
+      else renderSelf()
+    }
   }
   function nickname() { return sanitize(input.value) || randomName() }
   function validate() {
@@ -68,7 +69,6 @@
       return false
     }
     input.value = name
-    rememberName()
     renderSelf()
     return true
   }
@@ -103,7 +103,6 @@
     if (validGuest(detail.identity)) {
       self = detail.identity
       input.value = self.name
-      rememberName()
       renderSelf()
     }
     const isMatch = text === "Matched!"
@@ -131,5 +130,5 @@
   }
   el("clearRecent").addEventListener("click", () => { recents.length = 0; renderRecents() })
   renderRecents()
-  window.GuestUI = { lock, nickname, validate, status, get locked() { return locked } }
+  window.GuestUI = { lock, nickname, validate, status, get locked() { return locked }, get customName() { return customName } }
 })()

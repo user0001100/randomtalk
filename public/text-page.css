@@ -345,3 +345,8 @@ footer a:hover { text-decoration: underline; }
   .guest-entry .avatar { width: 35px; }
   .shuffle { min-width: 35px; padding: 3px 7px; }
 }
+
+/* Rematching keeps the conversation workspace open, without showing stale controls. */
+html.chat-active #mobileNext[hidden] { display: none !important; }
+html.chat-searching #messages:empty:before { content: "Looking for your next conversation…"; }
+#message:disabled { cursor: not-allowed; }

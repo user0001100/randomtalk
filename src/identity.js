@@ -15,8 +15,14 @@ export function randomNickname(random = Math.random) {
 
 // Tags distinguish guests even if they choose the same nickname. They are independent
 // of internal session identifiers and are unique among the lobby's active guests.
-export function createGuest(value, usedTags = new Set(), makeTag = () => crypto.randomUUID().slice(0, 6).toUpperCase()) {
+export function createGuest(value, usedTags = new Set(), makeTag = () => crypto.randomUUID().slice(0, 6).toUpperCase(), usedNames = new Set(), uniqueName = false) {
   let tag
   do { tag = makeTag() } while (usedTags.has(tag))
-  return { name: normalizeNickname(value) || randomNickname(), tag }
+  let name = normalizeNickname(value)
+  if (!name || (uniqueName && usedNames.has(name.toLowerCase()))) {
+    const available = adjectives.flatMap(adjective => nouns.map(noun => adjective + " " + noun))
+      .filter(candidate => !usedNames.has(candidate.toLowerCase()))
+    name = available[Math.floor(Math.random() * available.length)] || randomNickname()
+  }
+  return { name, tag }
 }

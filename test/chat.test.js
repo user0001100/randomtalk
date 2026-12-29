@@ -175,3 +175,98 @@ test("guest identities are unique, shared only with their matched partner, and s
  await a.emit("find",{nickname:"New identity"})
  assert.equal(a.actor.guest.name,"Quiet Cedar")
 })
+
+test("automatic rematch finds the next waiting stranger and rotates generated identity", async()=>{
+ const c=lobby(),a=user(c),b=user(c),next=user(c)
+ const auto={autoRematch:true,customName:false,nickname:"Sunny Cedar"}
+ await a.emit("find",auto)
+ await b.emit("find",auto)
+ assert.equal(a.actor.peer,b.ws)
+ assert.notEqual(a.actor.guest.name,b.actor.guest.name)
+ const oldGuest={...a.actor.guest},oldRoom=a.actor.room
+ await next.emit("find",auto)
+ assert.equal(next.actor.waiting,true)
+ await b.emit("leave")
+ assert.equal(b.actor.waiting,false)
+ assert.equal(b.actor.peer,null)
+ assert.equal(a.actor.peer,next.ws)
+ assert.equal(next.actor.peer,a.ws)
+ assert.notEqual(a.actor.room,oldRoom)
+ assert.notEqual(a.actor.guest.name,oldGuest.name)
+ assert.notEqual(a.actor.guest.tag,oldGuest.tag)
+ const frames=next.ws.frames.length
+ await a.emit("message",{room:oldRoom,text:"private previous room"})
+ assert.equal(next.ws.frames.length,frames)
+ await a.emit("message",{text:"fresh chat"})
+ assert.equal(next.ws.frames.at(-1).text,"fresh chat")
+})
+test("manual Next automatically queues both guests but prevents an immediate repeat",async()=>{
+ const c=lobby(),a=user(c),b=user(c),third=user(c)
+ const auto={autoRematch:true,customName:false}
+ await a.emit("find",auto)
+ await b.emit("find",auto)
+ a.actor.found=0
+ await a.emit("find",auto)
+ assert.equal(a.actor.waiting,true)
+ assert.equal(b.actor.waiting,true)
+ assert.equal(a.actor.peer,null)
+ assert.equal(b.actor.peer,null)
+ await third.emit("find",auto)
+ assert.ok(third.actor.peer===a.ws||third.actor.peer===b.ws)
+ const unmatched=third.actor.peer===a.ws?b:a
+ assert.equal(unmatched.actor.waiting,true)
+ await unmatched.emit("leave")
+ assert.equal(unmatched.actor.waiting,false)
+})
+test("socket close rematches the survivor, but preserves a typed nickname with a new tag",async()=>{
+ const c=lobby(),a=user(c),b=user(c),third=user(c)
+ await a.emit("find",{autoRematch:true,customName:true,nickname:"Moon Scout"})
+ await b.emit("find",{autoRematch:true,customName:false})
+ await third.emit("find",{autoRematch:true,customName:false})
+ const old={...a.actor.guest}
+ c.close(b.ws)
+ assert.equal(c.users.has(b.ws),false)
+ assert.equal(a.actor.peer,third.ws)
+ assert.equal(a.actor.guest.name,"Moon Scout")
+ assert.notEqual(a.actor.guest.tag,old.tag)
+})
+test("voice and non-opted-in chat sessions do not auto-rematch",async()=>{
+ const c=lobby(),a=user(c),b=user(c),v=user(c,true),w=user(c,true)
+ await a.emit("find")
+ await b.emit("find")
+ await b.emit("leave")
+ assert.equal(a.actor.waiting,false)
+ assert.match(a.ws.frames.at(-1).text,/Partner left/)
+ await v.emit("find",{autoRematch:true})
+ await w.emit("find",{autoRematch:true})
+ await w.emit("leave")
+ assert.equal(v.actor.waiting,false)
+})
+test("report and leave stops the reporter while the other guest can rematch",async()=>{
+ const c=lobby(),a=user(c),b=user(c),third=user(c)
+ const auto={autoRematch:true,customName:false}
+ await a.emit("find",auto);await b.emit("find",auto);await third.emit("find",auto)
+ await a.emit("report",{reason:"Spam"})
+ assert.equal(a.actor.waiting,false)
+ assert.equal(a.actor.peer,null)
+ assert.equal(b.actor.peer,third.ws)
+ assert.equal((await c.reports()).length,1)
+})
+test("maintenance stops every active auto-matching guest",async()=>{
+ const c=lobby(),a=user(c),b=user(c),third=user(c)
+ const auto={autoRematch:true,customName:false}
+ await a.emit("find",auto);await b.emit("find",auto);await third.emit("find",auto)
+ await c.fetch(req("/api/admin/settings",{},{enabled:false,announcement:"Maintenance"}))
+ assert.equal(c.users.size,0)
+})
+
+test("a fast duplicate Next returns the existing match rather than leaving the UI stuck",async()=>{
+ const c=lobby(),a=user(c),b=user(c)
+ await a.emit("find",{autoRematch:true})
+ await b.emit("find",{autoRematch:true})
+ const oldRoom=a.actor.room
+ await a.emit("find",{autoRematch:true})
+ assert.equal(a.actor.room,oldRoom)
+ assert.equal(a.ws.frames.at(-1).text,"Matched!")
+ assert.equal(a.ws.frames.at(-1).room,oldRoom)
+})

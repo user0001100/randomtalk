@@ -17,3 +17,12 @@ test("random nickname is readable and collision-free tags are assigned",()=>{
   assert.deepEqual(guest,{name:"Sunny Maple",tag:"DEF456"})
   assert.ok(createGuest("<invalid>").name.includes(" "))
 })
+
+test("generated nickname cannot collide with a current name or its prior name",()=>{
+ const reserved=new Set(["sunny cedar","quiet otter"])
+ const g=createGuest("Sunny Cedar",new Set(["ABC123"]),()=> "DEF456",reserved,true)
+ assert.equal(g.tag,"DEF456")
+ assert.equal(reserved.has(g.name.toLowerCase()),false)
+ const custom=createGuest("Sunny Cedar",new Set(),()=> "DEF456",reserved,false)
+ assert.equal(custom.name,"Sunny Cedar")
+})

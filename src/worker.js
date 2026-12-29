@@ -1,5 +1,5 @@
 import gate,{json,readBody,voiceAvailable} from "./gate.js"
-import {createGuest} from "./identity.js"
+import {createGuest,normalizeNickname} from "./identity.js"
 export default gate
 async function relay(env){
   if(!voiceAvailable(env))return []
@@ -66,7 +66,7 @@ export class Chat {
       await this.db.put("settings",{enabled:d.enabled,announcement:d.announcement})
       if(!d.enabled){
         this.tickets.clear()
-        for(const ws of this.users.keys())this.close(ws)
+        for(const ws of this.users.keys())this.close(ws,false)
       }
       return json({ok:true})
     }
@@ -101,25 +101,77 @@ export class Chat {
     ws.addEventListener("message",e=>this.handle(ws,e.data).catch(leave))
     return new Response(null,{status:101,webSocket:client})
   }
-  send(ws,data){try{ws.send(JSON.stringify(data))}catch{this.close(ws)}}
+  send(ws,data){try{ws.send(JSON.stringify(data));return true}catch{this.close(ws);return false}}
   status(ws,text){
     const identity=this.users.get(ws)?.guest
     this.send(ws,{type:"status",text,...(identity?{identity}:{})})
   }
-  close(ws){
-    if(!this.users.has(ws))return
-    this.disconnect(ws)
+  close(ws,resumePartner=true){
+    const a=this.users.get(ws)
+    if(!a)return
+    a.autoRematch=false
+    this.disconnect(ws,resumePartner)
     this.users.delete(ws)
     try{ws.close(1000,"Session ended")}catch{}
   }
-  disconnect(ws){
-    const a=this.users.get(ws),peer=a.peer
+  disconnect(ws,resumePartner=true){
+    const a=this.users.get(ws),peer=a?.peer
+    if(!a)return
     a.waiting=false
     a.peer=null
-    if(peer&&this.users.get(peer)?.peer===ws){
-      this.users.get(peer).peer=null
+    a.room=null
+    const b=this.users.get(peer)
+    if(!b||b.peer!==ws)return
+    a.lastPeer=b.id
+    b.lastPeer=a.id
+    b.peer=null
+    b.room=null
+    if(!resumePartner)return
+    if(b.autoRematch&&!b.voice){
+      this.enqueue(peer,"Partner left. Finding a new stranger…")
+    }else{
       this.status(peer,"Partner left. Press Find to reconnect.")
     }
+  }
+  assignGuest(a,preview){
+    const guests=[...this.users.values()].map(user=>user.guest).filter(Boolean)
+    const usedTags=new Set(guests.map(guest=>guest.tag))
+    const usedNames=new Set(guests.map(guest=>guest.name.toLowerCase()))
+    // A typed nickname remains the guest's choice. Generated names and public
+    // tags are fresh on each search and cannot collide with another active guest.
+    a.guest=createGuest(a.customName||preview,usedTags,undefined,usedNames,!a.customName)
+  }
+  enqueue(ws,text="Waiting for a partner…",preview){
+    const a=this.users.get(ws)
+    if(!a||a.peer)return
+    if(!a.voice||!a.guest)this.assignGuest(a,preview)
+    a.waiting=true
+    a.queuedAt=Date.now()
+    this.status(ws,text)
+    if(!this.users.has(ws)||!a.waiting)return
+    this.matchWaiting(ws)
+  }
+  matchWaiting(ws){
+    const a=this.users.get(ws)
+    if(!a?.waiting||a.peer)return
+    // Prefer the longest-waiting compatible partner, never the person just skipped.
+    const candidates=[...this.users].filter(([other,c])=>other!==ws&&c.waiting&&!c.peer&&a.voice===c.voice&&
+      !a.blocked.has(c.id)&&!c.blocked.has(a.id)&&a.lastPeer!==c.id&&c.lastPeer!==a.id&&
+      (a.topic==="any"||c.topic==="any"||a.topic===c.topic))
+      .sort((x,y)=>(x[1].queuedAt||0)-(y[1].queuedAt||0))
+    const entry=candidates[0]
+    if(!entry)return
+    const [other,c]=entry
+    a.peer=other;c.peer=ws
+    a.waiting=c.waiting=false
+    const room=crypto.randomUUID()
+    a.room=c.room=room
+    // If a socket fails while delivering a match, disconnect() may have already
+    // queued its partner; never deliver a stale match after that transition.
+    if(!this.send(ws,{type:"status",text:"Matched!",room,identity:a.guest,partner:c.guest}))return
+    if(this.users.get(ws)?.room!==room||this.users.get(other)?.room!==room)return
+    if(!this.send(other,{type:"status",text:"Matched!",room,identity:c.guest,partner:a.guest}))return
+    if(a.voice&&this.users.get(ws)?.room===room)this.send(ws,{type:"voice-start"})
   }
   async handle(ws,raw){
     const a=this.users.get(ws),now=Date.now()
@@ -132,34 +184,28 @@ export class Chat {
     if(!d||typeof d!=="object")return
     a.last=now
     const peer=a.peer,b=this.users.get(peer)
-    if(d.type==="leave")return this.disconnect(ws)
+    if(d.type==="leave"){
+      a.autoRematch=false
+      return this.disconnect(ws)
+    }
     if(d.type==="find"){
-      if(now-a.found<800){this.disconnect(ws);return this.status(ws,"Please wait a second before matching again.")}
-      a.found=now
-      // A guest can choose a nickname when joining, but it stays fixed for the socket.
-      if(!a.guest){
-        const usedTags=new Set([...this.users.values()].map(user=>user.guest?.tag).filter(Boolean))
-        a.guest=createGuest(d.nickname,usedTags)
+      if(now-a.found<800){
+        if(b?.peer===ws&&a.room)return this.send(ws,{type:"status",text:"Matched!",room:a.room,identity:a.guest,partner:b.guest})
+        if(a.waiting)return this.status(ws,"Waiting for a partner…")
+        return this.status(ws,"Please wait a second before matching again.")
       }
+      a.found=now
+      const first=!a.guest
+      if(first)a.customName=d.customName===false?null:normalizeNickname(d.nickname)
+      a.autoRematch=!a.voice&&d.autoRematch===true
       this.disconnect(ws)
       a.topic=topics.includes(d.topic)?d.topic:"any"
-      a.waiting=true
-      for(const [other,c] of this.users){
-        if(other===ws||!c.waiting||a.voice!==c.voice||a.blocked.has(c.id)||c.blocked.has(a.id))continue
-        if(a.topic!=="any"&&c.topic!=="any"&&a.topic!==c.topic)continue
-        a.peer=other;c.peer=ws
-        a.waiting=c.waiting=false
-        a.room=c.room=crypto.randomUUID()
-        this.send(ws,{type:"status",text:"Matched!",room:a.room,identity:a.guest,partner:c.guest})
-        this.send(other,{type:"status",text:"Matched!",room:a.room,identity:c.guest,partner:a.guest})
-        if(a.voice)this.send(ws,{type:"voice-start"})
-        return
-      }
-      return this.status(ws,"Waiting for a partner…")
+      return this.enqueue(ws,"Waiting for a partner…",first?d.nickname:undefined)
     }
     if(!b||d.room!==a.room)return
     if(d.type==="block"||d.type==="report"){
       a.blocked.add(b.id)
+      a.autoRematch=false
       this.status(ws,d.type==="report"?"Sending report…":"Blocked for this connection.")
       this.disconnect(ws)
       if(d.type==="block")return

@@ -34,7 +34,7 @@
         </div>
         <button id="shuffleName" type="button" class="secondary shuffle" aria-label="Generate a new random nickname" title="Generate a new nickname">↻</button>
       </div>
-      <p id="guestTag" class="guest-tag">A unique tag is assigned when you join.</p>
+      <p id="guestTag" class="guest-tag">A fresh name and tag each time you connect.</p>
       <label for="topic">Choose an interest</label>
       <select id="topic">
         <option value="any">Anyone</option>
@@ -46,7 +46,7 @@
       </select>
       <label class="age"><input type="checkbox" id="age"> I am 18 or older and agree to respectful chat.</label>
       <button id="find" disabled class="primary">Find a stranger</button>
-      <p class="hint">Use a nickname, not personal details. Chat messages are not archived; reports retain session identifiers and reasons.</p>
+      <p class="hint">When a partner leaves, we automatically find someone new. Leave stops searching. Keep personal details private; messages are not archived.</p>
     </aside>
     <section class="chatpanel" aria-label="Chat">
       <div class="chathead">
@@ -69,8 +69,8 @@
       </div>
       <p id="typing" aria-live="polite"></p>
       <form id="chat">
-        <button id="emoji" class="secondary" type="button" aria-label="Insert emoji">🙂</button>
-        <input id="message" enterkeyhint="send" autocomplete="off" maxlength="1000" placeholder="Say something…" aria-label="Message" required>
+        <button id="emoji" disabled class="secondary" type="button" aria-label="Insert emoji">🙂</button>
+        <input id="message" disabled enterkeyhint="send" autocomplete="off" maxlength="1000" placeholder="Say something…" aria-label="Message" required>
         <button id="send" class="primary" disabled>Send</button>
       </form>
       <div class="chatfoot"><span id="count">0 / 1000</span><button id="clear" class="quiet" type="button">Clear</button><button id="block" class="quiet">Block</button><button id="report" class="danger quiet">Report &amp; leave</button></div>
