@@ -270,3 +270,22 @@ test("a fast duplicate Next returns the existing match rather than leaving the U
  assert.equal(a.ws.frames.at(-1).text,"Matched!")
  assert.equal(a.ws.frames.at(-1).room,oldRoom)
 })
+
+
+test("conversation topic hub, India pages and icebreaker games are crawlable",async()=>{
+ const hub=await gate.fetch(req("/chat"),env)
+ assert.equal(hub.status,200)
+ assert.match(await hub.text(),/200 topics across ten categories/)
+ const india=await gate.fetch(req("/chat/india"),env)
+ assert.equal(india.status,200)
+ assert.match(await india.text(),/BreadcrumbList/)
+ assert.match(await india.text(),/Cricket/)
+ const games=await gate.fetch(req("/chat/questions"),env)
+ assert.equal(games.status,200)
+ const html=await games.text()
+ assert.match(html,/Conversation games and icebreaker questions/)
+ assert.match(html,/This or that/)
+ assert.match(html,/data-copy=/)
+ const sitemap=await gate.fetch(req("/sitemap.xml"),env)
+ assert.match(await sitemap.text(),/https:\/\/example.org\/chat\/questions/)
+})
