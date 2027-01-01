@@ -64,3 +64,20 @@ html[lang="hi"] .article-body{line-height:1.9}
 @media(max-width:900px){.guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.reading-layout{grid-template-columns:1fr}.related{grid-template-columns:repeat(3,minmax(0,1fr))}.related>h2{grid-column:1/-1}}
 @media(max-width:600px){.site-header,.site-footer,.guide-hub,.article-page{width:calc(100% - 24px)}.site-header{padding:10px 12px;gap:10px;flex-wrap:wrap;margin-top:12px;border-radius:15px}.site-header nav{gap:10px}.brand{font-size:17px}.brand img{width:32px;height:32px}.site-header nav>a:not(.start){font-size:12px}.start{font-size:13px;padding:8px 13px;min-height:40px}.guide-hub,.article-page{padding:28px 0 35px}.guide-grid,.related{grid-template-columns:1fr}.guide-card{padding:19px;min-height:0}.story{padding:20px 17px;border-radius:18px}.article-body h2{font-size:22px}.article-heading h1{letter-spacing:-.9px}.article-heading .lede{font-size:16px}.feature-list{grid-template-columns:1fr}.callout{align-items:flex-start;flex-direction:column;padding:18px}.site-footer nav{gap:12px}.hub-intro h1{letter-spacing:-1.3px}.hub-intro p{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.guide-card,.related-card{transition:none}}
+
+/* Conversation topic directory and accessible prompt controls. */
+.topic-discovery{margin:0 0 22px}
+.topic-card{min-height:165px}
+.topic-actions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 23px}
+.topic-actions>a{display:inline-flex;align-items:center;min-height:40px;padding:7px 14px;border:1px solid var(--line);border-radius:13px;background:#fff;text-decoration:none;font-size:14px;font-weight:650}
+.topic-actions>a:hover{border-color:#91c8aa}
+.topic-related{margin-top:30px}
+.topic-prompts{list-style:none;padding:0!important;display:grid;gap:10px}
+.topic-prompts li{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#f5faf7;border:1px solid var(--line);border-radius:13px;padding:14px!important;margin:0}
+.topic-prompts p{margin:0;flex:1}
+.copy-prompt{padding:9px 12px;background:white;border:1px solid #b9d6c6;border-radius:9px;font:inherit;font-size:13px;font-weight:700;color:var(--green-dark);cursor:pointer;min-height:40px}
+.copy-prompt:focus-visible{outline:3px solid #42aa7b;outline-offset:2px}
+.copy-prompt[hidden],.copy-prompt:not(.copy-ready){display:none}
+.copy-status{color:var(--muted);font-size:14px;min-height:1.4em}
+.breadcrumbs{flex-wrap:wrap}
+@media(max-width:600px){.topic-card{min-height:0}.topic-prompts li{align-items:flex-start}.topics-page .hub-intro h1{font-size:clamp(31px,10vw,42px)}}

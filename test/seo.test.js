@@ -2,6 +2,7 @@ import {test} from "node:test"
 import assert from "node:assert/strict"
 import {readFile,access} from "node:fs/promises"
 import gate from "../src/gate.js"
+import {topicRoutes} from "../src/topics.js"
 
 const root=new URL("../public/",import.meta.url)
 const origin="https://randomtalk.bharat-y.workers.dev"
@@ -16,7 +17,7 @@ test("production sitemap and static fallback include every canonical guide URL",
  assert.equal(res.status,200)
  assert.match(res.headers.get("content-type"),/application\/xml/)
  const live=locs(await res.text()),fallback=locs(await readFile(new URL("sitemap.xml",root),"utf8"))
- const expected=routes.map(route=>origin+route)
+ const expected=[...routes,...topicRoutes].map(route=>origin+route)
  assert.deepEqual(live,expected)
  assert.deepEqual(fallback,expected)
  const robots=await(await gate.fetch(new Request(origin+"/robots.txt"),{})).text()
@@ -44,7 +45,11 @@ test("original guides contain static readable article content and working intern
   assert.equal((html.match(/<h1(?:\s[^>]*)?>/g)||[]).length,1)
   assert.ok(html.includes("<article"))
   assert.ok(html.replace(/<[^>]+>/g," ").trim().split(/\s+/).length>=200)
-  assert.doesNotMatch(html,/<script\b/i)
+  const schemas=[...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map(m=>JSON.parse(m[1]))
+  assert.equal(schemas.length,1)
+  assert.equal(schemas[0]["@type"],"BreadcrumbList")
+  assert.equal(schemas[0].itemListElement.at(-1).item,origin+route)
+  assert.doesNotMatch(html.replace(/<script type="application\/ld\+json">[^<]+<\/script>/g,""),/<script\b/i)
   for(const [,link] of html.matchAll(/href="(\/[^"#?]*)"/g)){
    if(/\.(css|png|webp)$/.test(link)){
      if(link.endsWith(".css"))await access(new URL(link.slice(1),root))

@@ -1,3 +1,4 @@
+import {chatResponse,topicRoutes} from "./topics.js"
 import {verifyStep} from "./otp.js"
 import {voiceAvailable} from "./relay.js"
 export const json=(data,status=200,extra={})=>Response.json(data,{status,headers:{"Cache-Control":"no-store",...extra}})
@@ -40,12 +41,12 @@ export default {async fetch(req,env){
   if(p==="/sitemap.xml"||p==="/robots.txt"){
     const sitemap=p.endsWith("xml")
     const value=sitemap?'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
-      ["/","/text","/privacy","/terms","/guidelines","/guides/","/guides/anonymous-chat-without-registration","/guides/conversation-starters","/guides/anonymous-chat-safety","/guides/text-vs-voice-chat","/guides/hindi-chat-tips"].map(x=>"<url><loc>"+origin+x+"</loc></url>").join("")+"</urlset>":
+      ["/","/text","/privacy","/terms","/guidelines","/guides/","/guides/anonymous-chat-without-registration","/guides/conversation-starters","/guides/anonymous-chat-safety","/guides/text-vs-voice-chat","/guides/hindi-chat-tips",...topicRoutes].map(x=>"<url><loc>"+origin+x+"</loc></url>").join("")+"</urlset>":
       "User-agent: *\nDisallow: /api/\nDisallow: /ws\nSitemap: "+origin+"/sitemap.xml\n"
     return new Response(value,{headers:{"Content-Type":sitemap?"application/xml":"text/plain"}})
   }
   if(p!=="/ws"&&!p.startsWith("/api/")){
-    const res=await env.ASSETS.fetch(req)
+    const res=chatResponse(req)||await env.ASSETS.fetch(req)
     const headers=new Headers(res.headers)
     headers.set("Content-Security-Policy","default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' "+origin.replace(/^http/,"ws")+" https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
     headers.set("Permissions-Policy","camera=(), geolocation=(), microphone=(self)")
