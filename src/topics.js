@@ -5,7 +5,7 @@ export const CHAT_ROUTE = "/chat"
 const esc = value => String(value).replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]))
 const groupPath = group => CHAT_ROUTE+"/"+group.slug
 const topicPath = (group,topic) => groupPath(group)+"/"+topic.slug
-const routes = new Map([[CHAT_ROUTE,{kind:"hub"}]])
+const routes = new Map([[CHAT_ROUTE,{kind:"hub"}],[CHAT_ROUTE+"/questions",{kind:"questions"}]])
 for (const group of categories) {
   routes.set(groupPath(group),{kind:"group",group})
   for (const topic of group.topics) routes.set(topicPath(group,topic),{kind:"topic",group,topic})
@@ -79,7 +79,24 @@ function topicPage(group,topic) {
     link(groupPath(group),"All "+group.name+" topics")+'</aside></div>'
   return shell({path,title,description,items:[home,chat,groupCrumb(group),{name:topic.name,path}],content})
 }
-export function chatResponse(req) {
+
+function questionsPage() {
+  const path=CHAT_ROUTE+"/questions"
+  const title="Conversation games and icebreaker questions"
+  const description="Try friendly conversation games and original icebreaker questions for anonymous chats. Simple activities for adults to get a relaxed conversation started."
+  const games=[
+    ["This or that","Tea or coffee?","Mountains or beaches?","A quiet evening or a busy festival?"],
+    ["Three-word story","Describe your perfect weekend in three words.","Describe a favourite movie without naming it.","Describe a hobby using only three words."],
+    ["Tiny recommendations","Recommend one song for a rainy day.","Suggest a book for someone who rarely reads.","Name one simple skill everyone could try."],
+    ["Imagine the choice","If you could learn one skill overnight, what would it be?","If you could design a small café, what would it feel like?","If you had a free afternoon, how would you spend it?"],
+    ["Curiosity round","What everyday thing do you wish you understood better?","What topic can make you lose track of time?","What is something you changed your mind about?"],
+    ["Friendly travel ideas","Would you plan a trip around food, nature or museums?","What makes a long journey comfortable?","What would you pack for a day exploring a new city?"]
+  ]
+  const content='<div class="hub-intro"><h1>'+title+'</h1><p>Choose one small game, take turns answering and keep it light. You can skip any question. These are conversation activities, not matching filters.</p></div>'+ 
+    '<div class="reading-layout"><article class="story"><div class="article-body">'+games.map((game,i)=>'<section class="topic-related"><h2>'+esc(game[0])+'</h2><ol class="topic-prompts">'+game.slice(1).map((prompt,j)=>'<li><p>'+esc(prompt)+'</p><button type="button" class="copy-prompt" aria-label="Copy question '+(j+1)+'" data-copy="'+esc(prompt)+'">Copy</button></li>').join('')+'</ol></section>').join('')+'<p class="copy-status" role="status" aria-live="polite"></p><p>Take turns, listen without interrupting and avoid asking for private details such as addresses, phone numbers or account information.</p></div>'+cta+'</article><aside class="related"><h2>Explore more topics</h2>'+categories.slice(0,4).map(group=>'<a class="related-card" href="'+groupPath(group)+'"><h3>'+esc(group.name)+'</h3><span class="read">Browse topics →</span></a>').join('')+'</aside></div>'
+  return shell({path,title,description,items:[home,chat,{name:"Conversation games",path}],content})
+}
+\nexport function chatResponse(req) {
   const url=new URL(req.url)
   if(url.pathname!==CHAT_ROUTE&&!url.pathname.startsWith(CHAT_ROUTE+"/"))return null
   if(!["GET","HEAD"].includes(req.method))return new Response(null,{status:405,headers:{"Allow":"GET, HEAD"}})
@@ -88,6 +105,6 @@ export function chatResponse(req) {
   if(alias||(path!==url.pathname&&routes.has(path)))return Response.redirect(url.origin+(alias||path)+url.search,308)
   const entry=routes.get(path)
   const html=!entry?shell({path:CHAT_ROUTE,title:"Topic not found",description:"Browse the available RandomTalk conversation topics.",items:[home,chat],noindex:true,content:'<div class="story"><h1>Topic not found</h1><p>Choose one of our available topics instead.</p>'+link(CHAT_ROUTE,"Browse all topics","start")+'</div>'}):
-    entry.kind==="hub"?hubPage():entry.kind==="group"?groupPage(entry.group):topicPage(entry.group,entry.topic)
+    entry.kind==="hub"?hubPage():entry.kind==="questions"?questionsPage():entry.kind==="group"?groupPage(entry.group):topicPage(entry.group,entry.topic)
   return new Response(req.method==="HEAD"?null:html,{status:entry?200:404,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":entry?"public, max-age=300":"no-cache",...(!entry?{"X-Robots-Tag":"noindex"}:{})}})
 }
